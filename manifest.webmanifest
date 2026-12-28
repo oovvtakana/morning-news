@@ -1,0 +1,17 @@
+{
+ "name": "毎朝のニュース",
+ "short_name": "毎朝のニュース",
+ "lang": "ja",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffc94d",
+ "theme_color": "#ffc94d",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

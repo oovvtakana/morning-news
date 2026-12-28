@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>毎朝のニュース</title>
+<meta name="claude:search" content="大人として知っておきたいニュースを毎朝5本ほどにまとめて読むページ。何が起きたか、なぜ大事か、情報源のリンクを載せ、過去2週間分も日付で選べる。朝焼けの街の絵が目印の、スマホ向け日刊ニュースまとめ。">
+<meta name="apple-mobile-web-app-title" content="毎朝のニュース">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffc94d">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16202e);--ink:light-dark(#1b2433,#eef1f5);--sub:light-dark(#566070,#aab5c4);--line:light-dark(#d9dde3,#33415a);--red:light-dark(#c2331c,#ff8d70);--why:light-dark(#ffe9b8,#3b3423);--sky:light-dark(#ffc94d,#24365c);--sky2:light-dark(#ff9d5c,#7a4a63);--sun:light-dark(#f0502e,#ff7a50);--far:light-dark(#d9694a,#40365c);--near:light-dark(#7c2f3a,#101827)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.75 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+header{background:linear-gradient(var(--sky),var(--sky2))}
+.in{max-width:760px;margin:auto;padding-inline:20px}
+header .in{padding-top:24px}
+header p{margin:0;font-weight:900}
+h1{font-size:clamp(25px,6.4vw,38px);line-height:1.4;font-weight:900;margin:8px 0 0;text-wrap:pretty}
+header svg{display:block;width:100%;height:clamp(110px,24vw,190px);margin-top:4px}
+nav{display:flex;gap:8px;overflow-x:auto;padding-block:16px}
+button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#old{margin:16px 0 0;color:var(--red);font-weight:900}
+article{padding-block:24px;border-top:1px solid var(--line)}
+.cat{margin:0;color:var(--red);font-size:15px;font-weight:900}
+h2{font-size:22px;line-height:1.45;font-weight:900;margin:2px 0 8px;text-wrap:pretty}
+article p{margin:0 0 12px}
+.why{background:var(--why);padding:12px 14px;border-radius:8px}
+.why b{display:block;font-size:15px;font-weight:900}
+.src{font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:0 16px;margin:0}
+.src a{color:inherit;padding-block:9px;text-underline-offset:3px}
+#today li{margin-bottom:8px}#today ul{padding-left:1.2em;margin:8px 0}
+#done{border-top:1px solid var(--line);padding-block:24px}
+#check{display:block;width:100%;min-height:56px;border-radius:28px;border:2px solid var(--red);background:var(--red);color:var(--bg);font-size:18px;font-weight:900}
+#check[aria-pressed=true]{background:none;color:var(--red)}
+#msg{margin:10px 0 0;font-size:15px;color:var(--sub);text-align:center}
+#state{font-size:15px}
+footer{color:var(--sub);font-size:14px;padding-block:20px 48px;border-top:1px solid var(--line)}
+</style></head><body>
+<header><div class="in"><p id="date">読み込み中</p><p id="state"></p><h1 id="lead">毎朝のニュース</h1></div>
+<svg viewBox="0 0 800 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="560" cy="135" r="72" fill="var(--sun)"/>
+<path fill="var(--far)" d="M0 190V120h60V96h54v30h48V80h44v44h70V104h58v28h52V88h20V60h6v28h20v40h70v-22h62v30h50V92h46v36h64v-20h76v82z"/>
+<path fill="var(--near)" d="M0 190v-36l46-24 46 24v8h40v-22h66v22h34l44-26 44 26v6h70v-26h54v26h50l50-28 50 28v2h64v-28h60v28h36l46-24v44z"/>
+<path fill="none" stroke="var(--near)" stroke-width="3" d="M424 142V70m-20 12h40m-34 14h28M0 96q210 30 424-14 200 40 376-6"/>
+</svg></header>
+<main class="in"><p id="old" hidden></p><nav id="days" aria-label="日付を選ぶ"></nav><div id="list"></div><section id="today"></section>
+<section id="done" hidden><button id="check" type="button" aria-pressed="false"></button><p id="msg" role="status"></p></section>
+<footer>毎朝7時ごろ更新。AIが報道をもとに要約しています。大事な判断の前には情報源をご確認ください。</footer></main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const d=s=>{const[y,m,n]=s.split('-').map(Number);return new Date(y,m-1,n)};
+const w=s=>'日月火水木金土'[d(s).getDay()];
+const src=a=>{const p=el('p','src');(a||[]).forEach(s=>{if(!/^https?:\/\//.test(s.url))return;const k=el('a','',s.name);k.href=s.url;k.target='_blank';k.rel='noopener';p.append(k)});return p};
+let all=[],cur=0,ok=true;
+const KEY='morning-news-read';
+let read=new Set();
+try{read=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{read=new Set()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...read].sort().slice(-60)));ok=true}catch{ok=false}};
+const label=t=>{const x=d(t.date);return `${x.getMonth()+1}/${x.getDate()}（${w(t.date)}）`};
+const mark=()=>{
+  const t=all[cur],y=read.has(t.date),left=all.filter(n=>!read.has(n.date)).length;
+  $('state').textContent=y?'✓ 確認済み':'まだ確認していません';
+  $('check').setAttribute('aria-pressed',y);
+  $('check').textContent=y?'✓ 確認済み':'この日のニュースを確認した';
+  $('msg').textContent=!ok?'この端末には記録を保存できませんでした。':y?(left?`未確認の日があと${left}日あります。もう一度押すと取り消せます。`:'すべて確認済みです。もう一度押すと取り消せます。'):'読み終わったら押してください。';
+  [...$('days').children].forEach((b,j)=>{const g=read.has(all[j].date);b.textContent=(g?'✓ ':'')+label(all[j]);b.setAttribute('aria-label',label(all[j])+(g?' 確認済み':' 未確認'))});
+};
+$('check').onclick=()=>{const k=all[cur].date;read.has(k)?read.delete(k):read.add(k);save();mark()};
+const show=i=>{
+  const t=all[i],x=d(t.date);cur=i;
+  $('date').textContent=`${x.getMonth()+1}月${x.getDate()}日（${w(t.date)}）`;
+  $('lead').textContent=t.lead;
+  [...$('days').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  $('list').replaceChildren(...t.news.map(n=>{
+    const a=el('article'),y=el('p','why');
+    y.append(el('b','','なぜ大事か'),n.why);
+    a.append(el('p','cat',n.cat),el('h2','',n.title),el('p','',n.what),y,src(n.src));return a}));
+  $('today').replaceChildren();
+  if(t.today?.length){const a=el('article'),u=el('ul');
+    t.today.forEach(n=>{const l=el('li','',n.text);l.append(src(n.src));u.append(l)});
+    a.append(el('h2','','今日の予定・注目'),u);$('today').append(a)}
+  $('done').hidden=false;mark()
+};
+fetch('news.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  all=j;
+  $('days').replaceChildren(...all.map((t,i)=>{const b=el('button','',label(t));b.onclick=()=>{show(i);scrollTo(0,0)};return b}));
+  if(all.length<2)$('days').hidden=true,$('days').style.display='none';
+  if(d(all[0].date).toDateString()!==new Date().toDateString()){$('old').hidden=false;$('old').textContent='今日の分はまだ届いていません。最新の回を表示しています。'}
+  show(0);
+}).catch(()=>{$('date').textContent='読み込めませんでした';$('lead').textContent='通信状態を確認して、開き直してください。'});
+}
+</script></body></html>
