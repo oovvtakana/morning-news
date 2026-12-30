@@ -62,18 +62,21 @@ const src=a=>{const p=el('p','src');(a||[]).forEach(s=>{if(!/^https?:\/\//.test(
 let all=[],cur=0,ok=true;
 const KEY='morning-news-read';
 let read=new Set();
-try{read=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{read=new Set()}
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))read=new Set(v)}catch{}};
+load();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...read].sort().slice(-60)));ok=true}catch{ok=false}};
 const label=t=>{const x=d(t.date);return `${x.getMonth()+1}/${x.getDate()}（${w(t.date)}）`};
 const mark=()=>{
   const t=all[cur],y=read.has(t.date),left=all.filter(n=>!read.has(n.date)).length;
-  $('state').textContent=y?'✓ 確認済み':'まだ確認していません';
+  $('state').textContent=y?'✓ 確認済み':'この日はまだ確認していません'+(left<all.length?`（ほか${all.length-left}日は確認済み）`:'');
   $('check').setAttribute('aria-pressed',y);
   $('check').textContent=y?'✓ 確認済み':'この日のニュースを確認した';
   $('msg').textContent=!ok?'この端末には記録を保存できませんでした。':y?(left?`未確認の日があと${left}日あります。もう一度押すと取り消せます。`:'すべて確認済みです。もう一度押すと取り消せます。'):'読み終わったら押してください。';
   [...$('days').children].forEach((b,j)=>{const g=read.has(all[j].date);b.textContent=(g?'✓ ':'')+label(all[j]);b.setAttribute('aria-label',label(all[j])+(g?' 確認済み':' 未確認'))});
 };
-$('check').onclick=()=>{const k=all[cur].date;read.has(k)?read.delete(k):read.add(k);save();mark()};
+$('check').onclick=()=>{const k=all[cur].date,on=!read.has(k);if(ok)load();on?read.add(k):read.delete(k);save();mark();if(on)navigator.storage?.persist?.().catch(()=>{})};
+const sync=()=>{if(!ok||!all.length)return;load();mark()};
+addEventListener('storage',sync);addEventListener('pageshow',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 const show=i=>{
   const t=all[i],x=d(t.date);cur=i;
   $('date').textContent=`${x.getMonth()+1}月${x.getDate()}日（${w(t.date)}）`;
